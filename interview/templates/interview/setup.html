@@ -1,0 +1,292 @@
+{% extends 'interview/base.html' %}
+
+{% block title %}Interview Setup{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: 140px; max-width: 800px; padding-bottom: 80px;">
+    <div class="text-center mb-8">
+        <h1 class="animate-fade-in-up" style="font-size: 56px; margin-bottom: 16px;">
+            Setup Your Interview
+        </h1>
+        <p class="animate-fade-in-up"
+            style="animation-delay: 0.1s; color: var(--color-text-secondary); font-size: 20px;">
+            Customize your practice session to match your target role
+        </p>
+    </div>
+
+    <div class="glass-card animate-fade-in-up" style="animation-delay: 0.2s;">
+        <form id="setupForm">
+            {% csrf_token %}
+
+            <!-- Presets Section -->
+            <div class="mb-8">
+                <style>
+                    .preset-card {
+                        background: rgba(255, 255, 255, 0.4);
+                        border: 1px solid rgba(255, 255, 255, 0.5);
+                        border-radius: 16px;
+                        padding: 16px;
+                        cursor: pointer;
+                        transition: all 0.2s ease;
+                        display: flex;
+                        align-items: center;
+                        gap: 12px;
+                    }
+
+                    .preset-card:hover {
+                        background: rgba(255, 255, 255, 0.8);
+                        transform: translateY(-2px);
+                        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+                    }
+
+                    .preset-icon {
+                        font-size: 24px;
+                        background: rgba(255, 255, 255, 0.5);
+                        width: 40px;
+                        height: 40px;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        border-radius: 10px;
+                    }
+                </style>
+                <h3 class="text-center mb-4"
+                    style="font-size: 18px; font-weight: 600; color: var(--color-text-secondary);">🚀 Quick Start
+                    Templates</h3>
+                <div class="grid grid-cols-2 lg:grid-cols-3" style="gap: 12px;">
+                    <button type="button" class="preset-card" onclick="applyPreset('frontend')">
+                        <span class="preset-icon">💻</span>
+                        <div class="text-left">
+                            <div style="font-weight: 700; font-size: 14px;">Frontend Dev</div>
+                            <div style="font-size: 12px; opacity: 0.8;">React, JavaScript</div>
+                        </div>
+                    </button>
+                    <button type="button" class="preset-card" onclick="applyPreset('backend')">
+                        <span class="preset-icon">⚙️</span>
+                        <div class="text-left">
+                            <div style="font-weight: 700; font-size: 14px;">Backend API</div>
+                            <div style="font-size: 12px; opacity: 0.8;">Python, SQL</div>
+                        </div>
+                    </button>
+                    <button type="button" class="preset-card" onclick="applyPreset('pm')">
+                        <span class="preset-icon">📅</span>
+                        <div class="text-left">
+                            <div style="font-weight: 700; font-size: 14px;">Product Mgr</div>
+                            <div style="font-size: 12px; opacity: 0.8;">Strategy, Agile</div>
+                        </div>
+                    </button>
+                    <button type="button" class="preset-card" onclick="applyPreset('marketing')">
+                        <span class="preset-icon">📢</span>
+                        <div class="text-left">
+                            <div style="font-weight: 700; font-size: 14px;">Marketing</div>
+                            <div style="font-size: 12px; opacity: 0.8;">Growth, Content</div>
+                        </div>
+                    </button>
+                    <button type="button" class="preset-card" onclick="applyPreset('hr')">
+                        <span class="preset-icon">🤝</span>
+                        <div class="text-left">
+                            <div style="font-weight: 700; font-size: 14px;">HR Specialist</div>
+                            <div style="font-size: 12px; opacity: 0.8;">Recruiting, Culture</div>
+                        </div>
+                    </button>
+                </div>
+                <div class="text-center mt-6 mb-2"
+                    style="font-size: 13px; font-weight: 600; color: var(--color-text-tertiary); text-transform: uppercase; letter-spacing: 1px;">
+                    — or customize below —
+                </div>
+            </div>
+
+            <!-- Interview Type -->
+            <div class="mb-8">
+                <label style="display: block; font-weight: 600; margin-bottom: 16px; font-size: 18px;">
+                    Interview Type
+                </label>
+                <div class="grid grid-cols-3" style="gap: 16px;">
+                    <label class="glass-card"
+                        style="cursor: pointer; text-align: center; padding: 24px; border: 1px solid rgba(0,0,0,0.05); transition: all 0.2s ease;">
+                        <input type="radio" name="interviewType" value="HR" required
+                            style="margin-bottom: 12px; transform: scale(1.2);">
+                        <div style="font-weight: 700; margin-bottom: 4px; font-size: 18px;">HR</div>
+                        <div style="font-size: 14px; color: var(--color-text-secondary);">Behavioral & Culture Fit</div>
+                    </label>
+                    <label class="glass-card"
+                        style="cursor: pointer; text-align: center; padding: 24px; border: 1px solid rgba(0,0,0,0.05); transition: all 0.2s ease;">
+                        <input type="radio" name="interviewType" value="Technical" required
+                            style="margin-bottom: 12px; transform: scale(1.2);">
+                        <div style="font-weight: 700; margin-bottom: 4px; font-size: 18px;">Technical</div>
+                        <div style="font-size: 14px; color: var(--color-text-secondary);">Coding & Problem Solving</div>
+                    </label>
+                    <label class="glass-card"
+                        style="cursor: pointer; text-align: center; padding: 24px; border: 1px solid rgba(0,0,0,0.05); transition: all 0.2s ease;">
+                        <input type="radio" name="interviewType" value="Behavioral" required
+                            style="margin-bottom: 12px; transform: scale(1.2);">
+                        <div style="font-weight: 700; margin-bottom: 4px; font-size: 18px;">Behavioral</div>
+                        <div style="font-size: 14px; color: var(--color-text-secondary);">Past Experiences</div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Role -->
+            <div class="mb-4">
+                <label style="display: block; font-weight: 600; margin-bottom: 8px;">
+                    Target Role
+                </label>
+                <input type="text" name="role" placeholder="e.g., Senior Software Engineer" required>
+            </div>
+
+            <!-- Experience -->
+            <div class="mb-4">
+                <label style="display: block; font-weight: 600; margin-bottom: 8px;">
+                    Experience Level
+                </label>
+                <select name="experience" required>
+                    <option value="">Select experience level</option>
+                    <option value="Entry Level (0-2 years)">Entry Level (0-2 years)</option>
+                    <option value="Mid Level (3-5 years)">Mid Level (3-5 years)</option>
+                    <option value="Senior (6-10 years)">Senior (6-10 years)</option>
+                    <option value="Lead/Principal (10+ years)">Lead/Principal (10+ years)</option>
+                </select>
+            </div>
+
+            <!-- Skills -->
+            <div class="mb-4">
+                <label style="display: block; font-weight: 600; margin-bottom: 8px;">
+                    Key Skills (comma-separated)
+                </label>
+                <input type="text" name="skills" placeholder="e.g., Python, Django, React, AWS">
+            </div>
+
+            <!-- Resume -->
+            <div class="mb-8">
+                <label style="display: block; font-weight: 600; margin-bottom: 8px;">
+                    Resume/Background (Optional)
+                </label>
+                <textarea name="resume" rows="6"
+                    placeholder="Paste your resume or key highlights here to personalize the questions..."></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; font-size: 18px; padding: 18px;">
+                Start Interview
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function applyPreset(type) {
+        const form = document.getElementById('setupForm');
+
+        const presets = {
+            'frontend': {
+                type: 'Technical',
+                role: 'Senior Frontend Engineer',
+                skills: 'React, TypeScript, CSS, Performance Optimization, Web Accessibility',
+                experience: 'Senior (6-10 years)'
+            },
+            'backend': {
+                type: 'Technical',
+                role: 'Backend Systems Engineer',
+                skills: 'Python, Django, PostgreSQL, System Design, API Security',
+                experience: 'Senior (6-10 years)'
+            },
+            'pm': {
+                type: 'Behavioral',
+                role: 'Product Manager',
+                skills: 'Product Strategy, Agile, Stakeholder Management, User Research',
+                experience: 'Mid Level (3-5 years)'
+            },
+            'marketing': {
+                type: 'Behavioral',
+                role: 'Growth Marketing Manager',
+                skills: 'SEO, Content Strategy, Analytics, Brand Management',
+                experience: 'Mid Level (3-5 years)'
+            },
+            'hr': {
+                type: 'HR',
+                role: 'HR Business Partner',
+                skills: 'Employee Relations, Talent Acquisition, Culture Building',
+                experience: 'Mid Level (3-5 years)'
+            }
+        };
+
+        const p = presets[type];
+        if (!p) return;
+
+        // Set Radio
+        const radios = form.querySelectorAll('input[name="interviewType"]');
+        radios.forEach(r => {
+            if (r.value === p.type) r.checked = true;
+        });
+
+        // Set Fields
+        form.querySelector('input[name="role"]').value = p.role;
+        form.querySelector('input[name="skills"]').value = p.skills;
+
+        const expSelect = form.querySelector('select[name="experience"]');
+        // Simple string match for select option
+        for (let i = 0; i < expSelect.options.length; i++) {
+            if (expSelect.options[i].value === p.experience) {
+                expSelect.selectedIndex = i;
+                break;
+            }
+        }
+
+        // Visual feedback
+        const btn = document.querySelector(`button[onclick="applyPreset('${type}')"]`);
+        const originalBg = btn.style.background;
+        btn.style.background = 'var(--gradient-1)';
+        btn.style.color = 'white';
+        setTimeout(() => {
+            btn.style.background = originalBg;
+            btn.style.color = '';
+        }, 300);
+    }
+
+    document.getElementById('setupForm').addEventListener('submit', async function (e) {
+        e.preventDefault();
+
+        const submitBtn = this.querySelector('button[type="submit"]');
+        submitBtn.textContent = 'Setting up...';
+        submitBtn.disabled = true;
+
+        const formData = new FormData(e.target);
+        const skills = formData.get('skills');
+
+        const data = {
+            interviewType: formData.get('interviewType'),
+            userContext: {
+                role: formData.get('role'),
+                experience: formData.get('experience'),
+                skills: skills ? skills.split(',').map(s => s.trim()) : [],
+                resume: formData.get('resume')
+            }
+        };
+
+        try {
+            const response = await fetch('/api/interview/start/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': formData.get('csrfmiddlewaretoken')
+                },
+                body: JSON.stringify(data)
+            });
+
+            if (response.ok) {
+                window.location.href = '/interview/';
+            } else {
+                alert('Error starting interview. Please try again.');
+                submitBtn.textContent = 'Start Interview';
+                submitBtn.disabled = false;
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            alert('Error starting interview. Please try again.');
+            submitBtn.textContent = 'Start Interview';
+            submitBtn.disabled = false;
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,123 @@
+{% extends 'interview/base.html' %}
+
+{% block title %}AI Interview Practice - Master Your Skills{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero">
+    <div class="container">
+        <h1 class="animate-fade-in-up">Master Your Interview Skills</h1>
+        <p class="animate-fade-in-up" style="animation-delay: 0.1s;">
+            Practice with our adaptive AI interviewer. Get real-time feedback, improve your responses,
+            and ace your next interview with confidence.
+        </p>
+        <a href="{% url 'setup' %}" class="btn btn-primary animate-fade-in-up" style="animation-delay: 0.2s;">
+            Start Your Interview Practice →
+        </a>
+
+        <!-- Stats -->
+        <div class="grid grid-cols-3 mt-8 animate-fade-in-up" style="animation-delay: 0.3s;">
+            <div class="glass-card text-center">
+                <div class="text-accent-gradient" style="font-size: 36px; font-weight: 800; margin-bottom: 8px;">
+                    AI-Powered</div>
+                <div style="color: var(--color-text-secondary); font-weight: 500;">Adaptive questioning technology</div>
+            </div>
+            <div class="glass-card text-center">
+                <div class="text-accent-gradient" style="font-size: 36px; font-weight: 800; margin-bottom: 8px;">
+                    Real-Time</div>
+                <div style="color: var(--color-text-secondary); font-weight: 500;">Instant feedback & scoring</div>
+            </div>
+            <div class="glass-card text-center">
+                <div class="text-accent-gradient" style="font-size: 36px; font-weight: 800; margin-bottom: 8px;">3 Types
+                </div>
+                <div style="color: var(--color-text-secondary); font-weight: 500;">HR, Technical, Behavioral</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section style="padding: 100px 24px;">
+    <div class="container">
+        <h2 class="text-center" style="font-size: 42px; margin-bottom: 16px;">
+            Powerful Features
+        </h2>
+        <p class="text-center mb-8"
+            style="font-size: 20px; color: var(--color-text-secondary); max-width: 600px; margin: 0 auto 80px;">
+            Everything you need to prepare for your next interview, powered by cutting-edge AI technology.
+        </p>
+
+        <div class="grid grid-cols-2">
+            <!-- Feature 1 -->
+            <div class="glass-card">
+                <div
+                    style="width: 56px; height: 56px; background: #000; color: white; border-radius: 16px; display: flex; align-items: center; justify-content: center; margin-bottom: 24px; font-size: 24px;">
+                    ⚡
+                </div>
+                <h3 style="font-size: 24px; margin-bottom: 12px;">Adaptive AI Questioning</h3>
+                <p style="color: var(--color-text-secondary);">
+                    Our AI dynamically adjusts question difficulty based on your responses, ensuring you're always
+                    challenged at the right level.
+                </p>
+            </div>
+
+            <!-- Feature 2 -->
+            <div class="glass-card">
+                <div
+                    style="width: 56px; height: 56px; background: #000; color: white; border-radius: 16px; display: flex; align-items: center; justify-content: center; margin-bottom: 24px; font-size: 24px;">
+                    ✓
+                </div>
+                <h3 style="font-size: 24px; margin-bottom: 12px;">Real-Time Feedback</h3>
+                <p style="color: var(--color-text-secondary);">
+                    Get instant scoring and detailed feedback on every answer. Understand your strengths and areas for
+                    improvement.
+                </p>
+            </div>
+
+            <!-- Feature 3 -->
+            <div class="glass-card">
+                <div
+                    style="width: 56px; height: 56px; background: #000; color: white; border-radius: 16px; display: flex; align-items: center; justify-content: center; margin-bottom: 24px; font-size: 24px;">
+                    📋
+                </div>
+                <h3 style="font-size: 24px; margin-bottom: 12px;">Multiple Interview Types</h3>
+                <p style="color: var(--color-text-secondary);">
+                    Practice HR, Technical, or Behavioral interviews. Each type features specialized questions and
+                    evaluation criteria.
+                </p>
+            </div>
+
+            <!-- Feature 4 -->
+            <div class="glass-card">
+                <div
+                    style="width: 56px; height: 56px; background: #000; color: white; border-radius: 16px; display: flex; align-items: center; justify-content: center; margin-bottom: 24px; font-size: 24px;">
+                    🎤
+                </div>
+                <h3 style="font-size: 24px; margin-bottom: 12px;">Audio Mode</h3>
+                <p style="color: var(--color-text-secondary);">
+                    Practice with voice-based interviews featuring speech-to-text transcription. Experience realistic
+                    interview simulation.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CTA Section -->
+<section style="padding: 100px 24px; text-align: center;">
+    <div class="container">
+        <div class="glass-card">
+            <h2 style="font-size: 48px; margin-bottom: 24px; letter-spacing: -0.03em;">
+                Ready to Ace Your Next Interview?
+            </h2>
+            <p class="mb-8"
+                style="font-size: 20px; color: var(--color-text-secondary); max-width: 600px; margin: 0 auto 32px;">
+                Start practicing today and build the confidence you need to succeed.
+            </p>
+            <a href="{% url 'setup' %}" class="btn btn-primary" style="font-size: 18px; padding: 16px 40px;">
+                Get Started Now →
+            </a>
+        </div>
+    </div>
+</section>
+{% endblock %}

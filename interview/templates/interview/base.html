@@ -1,0 +1,86 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}AI Interview Practice{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    {% block extra_css %}{% endblock %}
+    <script>
+        // Use early script to avoid flash of wrong theme
+        (function () {
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme === 'black') {
+                document.documentElement.setAttribute('data-theme', 'black');
+            }
+        })();
+    </script>
+</head>
+
+<body>
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="navbar-content">
+            <a href="{% url 'landing' %}" class="navbar-brand">
+                <span class="gradient-text"
+                    style="background: linear-gradient(135deg, var(--gradient-1), var(--gradient-3)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; -webkit-text-stroke: 1px rgba(0,0,0,0.1);">
+                    PivotPrep
+                </span>
+            </a>
+            <ul class="navbar-links">
+                <li>
+                    <button id="themeToggle" class="theme-toggle-btn" aria-label="Toggle Dark Mode">
+                        🌙
+                    </button>
+                </li>
+                <li><a href="{% url 'landing' %}">Home</a></li>
+                <li><a href="{% url 'setup' %}">Start</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <p style="font-size: 14px; color: var(--color-text-tertiary);">
+                &copy; 2026 PivotPrep. Built with
+                <span class="text-accent-gradient" style="font-weight: 600;">Django</span> &
+                <span class="text-accent-gradient" style="font-weight: 600;">Gemini AI</span>.
+            </p>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const themeBtn = document.getElementById('themeToggle');
+            const html = document.documentElement;
+
+            // Set initial icon
+            if (html.getAttribute('data-theme') === 'black') {
+                themeBtn.textContent = '☀️';
+            }
+
+            themeBtn.addEventListener('click', () => {
+                if (html.getAttribute('data-theme') === 'black') {
+                    html.removeAttribute('data-theme');
+                    localStorage.setItem('theme', 'light');
+                    themeBtn.textContent = '🌙';
+                } else {
+                    html.setAttribute('data-theme', 'black');
+                    localStorage.setItem('theme', 'black');
+                    themeBtn.textContent = '☀️';
+                }
+            });
+        });
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+
+</html>

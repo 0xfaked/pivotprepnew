@@ -1,0 +1,513 @@
+{% extends 'interview/base.html' %}
+
+{% block title %}Interview in Progress{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: 100px; max-width: 900px;">
+    <!-- Header -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+        <h2 class="text-accent-gradient" style="font-size: 24px; margin: 0;">
+            {{ interview_type }} Interview
+        </h2>
+        <div style="font-size: 14px; color: var(--color-text-tertiary); font-weight: 500;">
+            <span id="questionCountDisplay">0</span>/10 Questions
+        </div>
+    </div>
+
+    <!-- Progress Bar -->
+    <div style="background: rgba(0,0,0,0.05); height: 6px; border-radius: 99px; margin-bottom: 32px; overflow: hidden;">
+        <div id="progressFill"
+            style="background: linear-gradient(90deg, var(--gradient-1), var(--gradient-3)); height: 100%; border-radius: 99px; width: 0%; transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);">
+        </div>
+    </div>
+
+    <!-- Chat Interface -->
+    <div class="chat-messages" id="chatMessages">
+        <!-- Welcome Message -->
+        <div class="message">
+            <div class="message-avatar ai">AI</div>
+            <div class="message-content">
+                <p>Hello! I'm your AI interviewer. I'll be asking you a series of questions tailored to your role and
+                    context.</p>
+                <p style="color: var(--color-text-secondary); font-size: 15px; margin-top: 8px;">Whenever you're ready,
+                    I'll ask the first question.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Input Area -->
+    <div class="input-area">
+        <form id="answerForm">
+            {% csrf_token %}
+            <textarea id="answerInput" rows="3" placeholder="Type your answer here..." disabled></textarea>
+
+            <div style="display: flex; gap: 12px; justify-content: flex-end; align-items: center;">
+                <button type="button" id="helpBtn" class="btn btn-secondary"
+                    style="padding: 10px 20px; font-size: 14px;">
+                    💡 Hint
+                </button>
+                <button type="button" id="recordBtn" class="btn btn-secondary"
+                    style="padding: 10px 20px; font-size: 14px; display: flex; align-items: center; gap: 8px; min-width: 110px; justify-content: center;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                        <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                        <line x1="12" y1="19" x2="12" y2="23"></line>
+                        <line x1="8" y1="23" x2="16" y2="23"></line>
+                    </svg>
+                    Speak
+                </button>
+                <button type="submit" id="submitBtn" class="btn btn-primary" style="padding: 12px 32px;" disabled>
+                    Send Answer
+                </button>
+            </div>
+        </form>
+
+        <div class="text-center mt-4" style="font-size: 13px; color: var(--color-text-tertiary); font-weight: 500;">
+            <span id="statusText">Loading first question...</span>
+        </div>
+    </div>
+
+    <div class="text-center mt-8">
+        <button id="completeBtn" class="btn btn-secondary" style="display: none; width: 100%; padding: 16px;">
+            Finish Interview Early
+        </button>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let currentQuestion = null;
+    let questionCount = 0;
+    let isLoading = false;
+    let lastSender = 'ai'; // Track last sender for grouping (initial welcome is AI)
+
+    const chatMessages = document.getElementById('chatMessages');
+    const answerInput = document.getElementById('answerInput');
+    const submitBtn = document.getElementById('submitBtn');
+    const completeBtn = document.getElementById('completeBtn');
+    const statusText = document.getElementById('statusText');
+    const progressFill = document.getElementById('progressFill');
+    const answerForm = document.getElementById('answerForm');
+    const questionCountDisplay = document.getElementById('questionCountDisplay');
+
+    // Voice Loading Logic
+    let voices = [];
+    function loadVoices() {
+        voices = window.speechSynthesis.getVoices();
+    }
+    if ('speechSynthesis' in window) {
+        loadVoices();
+        window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+
+    // Text-to-Speech Function with Voice Selection
+    function speakText(text, shouldCancel = false) {
+        if ('speechSynthesis' in window) {
+            if (shouldCancel) {
+                window.speechSynthesis.cancel();
+            }
+
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'en-US';
+            utterance.rate = 1.0;
+            utterance.pitch = 1.0;
+
+            const preferredVoices = [
+                'Google US English',
+                'Microsoft Zira',
+                'Samantha',
+                'Daniel',
+                'Microsoft David'
+            ];
+
+            let selectedVoice = null;
+
+            for (const pref of preferredVoices) {
+                selectedVoice = voices.find(v => v.name.includes(pref));
+                if (selectedVoice) break;
+            }
+
+            if (!selectedVoice) {
+                selectedVoice = voices.find(v => v.lang === 'en-US' && !v.name.includes('Google'));
+            }
+
+            if (selectedVoice) {
+                utterance.voice = selectedVoice;
+            }
+
+            window.speechSynthesis.speak(utterance);
+        }
+    }
+
+    // Helper to cancel speech explicitly
+    function stopSpeech() {
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+        }
+    }
+
+    // Get CSRF token
+    function getCSRFToken() {
+        return document.querySelector('[name=csrfmiddlewaretoken]').value;
+    }
+
+    // Add message to chat
+    function addMessage(text, isUser = false, isEvaluation = false, score = null) {
+        const currentSender = isUser ? 'user' : 'ai';
+        const isGrouped = currentSender === lastSender;
+
+        // Update last sender
+        lastSender = currentSender;
+
+        const messageDiv = document.createElement('div');
+        messageDiv.className = `message ${isUser ? 'user' : ''} animate-fade-in ${isGrouped ? 'grouped' : ''}`;
+
+        const avatar = document.createElement('div');
+        avatar.className = `message-avatar ${isUser ? 'user' : 'ai'}`;
+        avatar.textContent = isUser ? 'You' : 'AI';
+
+        const content = document.createElement('div');
+        content.className = 'message-content';
+
+        if (isEvaluation && score !== null) {
+            const scoreClass = score >= 70 ? 'good' : score >= 40 ? 'medium' : 'poor';
+            content.innerHTML = `
+            <div class="evaluation-card ${scoreClass}">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+                    <div style="font-size: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-secondary);">Evaluation</div>
+                    <div class="evaluation-score" style="color: ${score >= 70 ? 'var(--color-success)' : score >= 40 ? 'var(--color-warning)' : 'var(--color-error)'}">
+                        ${Math.round(score)}/100
+                    </div>
+                </div>
+                <p>${text}</p>
+            </div>
+        `;
+        } else {
+            content.innerHTML = `<p>${text.replace(/\n/g, '<br>')}</p>`;
+        }
+
+        messageDiv.appendChild(avatar);
+        messageDiv.appendChild(content);
+        chatMessages.appendChild(messageDiv);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    // Show loading
+    function showLoading() {
+        const loadingDiv = document.createElement('div');
+        loadingDiv.className = 'message';
+        loadingDiv.id = 'loadingMessage';
+        loadingDiv.innerHTML = `
+        <div class="message-avatar ai">AI</div>
+        <div class="message-content">
+            <div class="loading-dots">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+    `;
+        chatMessages.appendChild(loadingDiv);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function hideLoading() {
+        const loading = document.getElementById('loadingMessage');
+        if (loading) loading.remove();
+    }
+
+    // Get next question
+    async function getNextQuestion() {
+        if (isLoading) return;
+        isLoading = true;
+        showLoading();
+        statusText.textContent = 'Generating question...';
+
+        try {
+            const response = await fetch('/api/interview/next-question/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCSRFToken()
+                }
+            });
+
+            const data = await response.json();
+            hideLoading();
+
+            if (response.ok) {
+                currentQuestion = data.question;
+                questionCount = data.questionNumber;
+                questionCountDisplay.textContent = questionCount;
+
+                addMessage(data.question.text);
+
+                // Speak the question (Queue it, don't force cancel potentially running evaluation speech)
+                speakText(data.question.text, false);
+
+                answerInput.disabled = false;
+                submitBtn.disabled = false;
+                statusText.textContent = 'Type your answer above';
+                answerInput.focus();
+
+                progressFill.style.width = `${(questionCount / 10) * 100}%`;
+            } else {
+                addMessage('Error generating question. Please refresh the page.');
+            }
+        } catch (error) {
+            hideLoading();
+            console.error('Error:', error);
+            addMessage('Error connecting to server. Please refresh the page.');
+        }
+
+        isLoading = false;
+    }
+
+    // Global Submit Handler
+    async function handleAnswerSubmit(e) {
+        if (e) e.preventDefault();
+
+        const answer = answerInput.value.trim();
+
+        if (!answer || !currentQuestion || isLoading) {
+            return;
+        }
+
+        // Stop any speech when user actively submits
+        stopSpeech();
+
+        isLoading = true;
+        addMessage(answer, true);
+        answerInput.value = '';
+        answerInput.disabled = true;
+        submitBtn.disabled = true;
+        showLoading();
+        statusText.textContent = 'Evaluating your answer...';
+
+        try {
+            const response = await fetch('/api/interview/submit-answer/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCSRFToken()
+                },
+                body: JSON.stringify({
+                    questionId: currentQuestion.id,
+                    answer: answer
+                })
+            });
+
+            const data = await response.json();
+            hideLoading();
+
+            if (response.ok) {
+                const eval = data.evaluation;
+
+                addMessage(
+                    `${eval.feedback}<br><br><strong>💪 Strength:</strong> ${eval.strength}<br><strong>💡 Improvement:</strong> ${eval.improvement}`,
+                    false,
+                    true,
+                    eval.score
+                );
+
+                // Speak feedback FIRST (Score, Feedback, Strength, Improvement)
+                const speechText = `Score: ${eval.score}. ${eval.feedback}. Strength: ${eval.strength}. Improvement: ${eval.improvement}`;
+                speakText(speechText, true);
+
+                if (data.canComplete) {
+                    completeBtn.style.display = 'block';
+                }
+
+                if (questionCount < 10) {
+                    // Determine next move
+                    // We keep the timeout to generate the question, but the speech will queue.
+                    setTimeout(() => getNextQuestion(), 2000); // 2s pause
+                } else {
+                    statusText.textContent = 'Maximum questions reached. Complete the interview.';
+                    completeBtn.style.display = 'block';
+                }
+            } else {
+                addMessage('Error submitting answer. Please try again.');
+                answerInput.disabled = false;
+                submitBtn.disabled = false;
+            }
+        } catch (error) {
+            hideLoading();
+            console.error('Error:', error);
+            addMessage('Error connecting to server. Please try again.');
+            answerInput.disabled = false;
+            submitBtn.disabled = false;
+        }
+
+        isLoading = false;
+    }
+
+    // Bind submit handler to form
+    answerForm.addEventListener('submit', handleAnswerSubmit);
+
+    // Complete interview
+    completeBtn.addEventListener('click', async function () {
+        stopSpeech();
+        if (questionCount < 5) {
+            alert('Please answer at least 5 questions before completing the interview.');
+            return;
+        }
+
+        statusText.textContent = 'Generating final report...';
+        completeBtn.disabled = true;
+        completeBtn.textContent = 'Generating full report...';
+
+        try {
+            const response = await fetch('/api/interview/complete/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCSRFToken()
+                }
+            });
+
+            if (response.ok) {
+                window.location.href = '/results/';
+            } else {
+                alert('Error completing interview. Please try again.');
+                completeBtn.disabled = false;
+                completeBtn.textContent = 'Finish Interview Early';
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            alert('Error connecting to server. Please try again.');
+            completeBtn.disabled = false;
+            completeBtn.textContent = 'Finish Interview Early';
+        }
+    });
+
+    // Help button
+    document.getElementById('helpBtn').addEventListener('click', async function () {
+        stopSpeech();
+        const query = prompt('What do you need help with?');
+        if (!query) return;
+
+        try {
+            const response = await fetch('/api/interview/help/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCSRFToken()
+                },
+                body: JSON.stringify({ query })
+            });
+
+            const data = await response.json();
+            if (response.ok) {
+                addMessage(`💡 Help: ${data.help}`);
+            }
+        } catch (error) {
+            console.error('Error:', error);
+        }
+    });
+
+    // Start interview
+    getNextQuestion();
+
+    // Speech Recognition Setup
+    const recordBtn = document.getElementById('recordBtn');
+    let recognition = null;
+    let isListening = false;
+    let shouldAutoSubmit = false;
+
+    if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        recognition = new SpeechRecognition();
+        recognition.continuous = true;
+        recognition.interimResults = true;
+        recognition.lang = 'en-US';
+
+        recognition.onstart = function () {
+            console.log("Microphone started");
+            stopSpeech(); // Stop AI speaking when user starts recording
+            isListening = true;
+            shouldAutoSubmit = false;
+            recordBtn.innerHTML = '<span class="animate-pulse">🔴</span> Stop';
+            recordBtn.style.background = '#ef4444';
+            recordBtn.style.color = 'white';
+            recordBtn.style.borderColor = '#ef4444';
+            answerInput.placeholder = "Listening... click Stop to send.";
+            answerInput.focus();
+        };
+
+        recognition.onend = function () {
+            isListening = false;
+            recordBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg> Speak';
+            recordBtn.style.background = ''; // Revert to default
+            recordBtn.style.color = '';
+            recordBtn.style.borderColor = '';
+            answerInput.placeholder = "Type your answer here...";
+
+            if (shouldAutoSubmit) {
+                const currentText = answerInput.value.trim();
+                if (currentText) {
+                    console.log("Auto-submitting via function call...");
+                    handleAnswerSubmit();
+                }
+            }
+        };
+
+        recognition.onresult = function (event) {
+            let finalTranscript = '';
+            for (let i = event.resultIndex; i < event.results.length; ++i) {
+                if (event.results[i].isFinal) {
+                    finalTranscript += event.results[i][0].transcript;
+                }
+            }
+
+            if (finalTranscript) {
+                const currentVal = answerInput.value;
+                const prefix = currentVal && !currentVal.endsWith(' ') ? ' ' : '';
+                answerInput.value = currentVal + prefix + finalTranscript;
+                answerInput.dispatchEvent(new Event('input', { bubbles: true }));
+                answerInput.scrollTop = answerInput.scrollHeight;
+            }
+        };
+
+        recognition.onerror = function (event) {
+            console.error("Speech recognition error", event.error);
+            if (event.error === 'not-allowed') {
+                alert('Microphone access denied. Please allow access.');
+            }
+            shouldAutoSubmit = false;
+            isListening = false;
+            recordBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg> Speak';
+            recordBtn.style.background = '';
+            recordBtn.style.color = '';
+        };
+
+        recordBtn.addEventListener('click', function () {
+            console.log("Record button clicked. listening:", isListening);
+            if (!recognition) {
+                console.error("Recognition not initialized");
+                return;
+            }
+
+            if (isListening) {
+                console.log("Stopping recognition...");
+                shouldAutoSubmit = true; // Mark for submission
+                recognition.stop();
+            } else {
+                console.log("Starting recognition...");
+                try {
+                    recognition.start();
+                } catch (e) {
+                    console.error("Start failed:", e);
+                    isListening = false;
+                }
+            }
+        });
+    } else {
+        recordBtn.style.display = 'none';
+        console.log("Web Speech API not supported in this browser.");
+        alert("⚠️ Your browser does not support Speech Recognition. Please use Chrome, Edge, or Safari.");
+    }
+</script>
+{% endblock %}
