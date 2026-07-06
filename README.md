@@ -264,3 +264,5 @@ For issues or questions:
 ---
 
 **Built with ❤️ using Django and Gemini AI**
+THIS ARE THE MY FIRST CHANGE TO A CLONED REPOSITORY HAHAHAHAHA
+
